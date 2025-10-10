@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../theme/app_color.dart';
 
@@ -45,6 +46,7 @@ class _SignupPageState extends State<SignupPage> {
               const SizedBox(height: 10),
               TextField(
                 controller: passwordController,
+                obscureText: true,
                 style: TextStyle(color: AppColor.white),
                 cursorColor: AppColor.white,
                 decoration: InputDecoration(
@@ -58,7 +60,52 @@ class _SignupPageState extends State<SignupPage> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
+                    // Validate email
+                    if (emailController.text.trim().isEmpty) {
+                      Get.snackbar('Error', 'Please enter email',
+                          backgroundColor: Colors.red, colorText: Colors.white);
+                      return;
+                    }
+
+                    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+                    if (!emailRegex.hasMatch(emailController.text.trim())) {
+                      Get.snackbar('Error', 'Please enter a valid email',
+                          backgroundColor: Colors.red, colorText: Colors.white);
+                      return;
+                    }
+
+                    // Validate password
+                    if (passwordController.text.trim().isEmpty) {
+                      Get.snackbar('Error', 'Please enter password',
+                          backgroundColor: Colors.red, colorText: Colors.white);
+                      return;
+                    }
+
+                    if (passwordController.text.trim().length < 6) {
+                      Get.snackbar('Error', 'Password must be at least 6 characters',
+                          backgroundColor: Colors.red, colorText: Colors.white);
+                      return;
+                    }
+
+                    SharedPreferences pref = await SharedPreferences.getInstance();
+
+                    // Check if user already exists
+                    String? existingEmail = pref.getString('user_email');
+                    if (existingEmail != null) {
+                      Get.snackbar('Error', 'User already exists. Please login.',
+                          backgroundColor: Colors.red, colorText: Colors.white);
+                      return;
+                    }
+
+                    // Save user data
+                    await pref.setString('user_email', emailController.text.trim());
+                    await pref.setString('user_password', passwordController.text.trim());
+                    await pref.setBool('is_logged_in', true);
+
+                    Get.snackbar('Success', 'Account created successfully',
+                        backgroundColor: Colors.green, colorText: Colors.white);
+
                     Get.back();
                   },
                   style: ElevatedButton.styleFrom(
