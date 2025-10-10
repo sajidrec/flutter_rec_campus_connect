@@ -24,8 +24,22 @@ class _MyProfilePageState extends State<MyProfilePage> {
   Future<void> loadUserData() async {
     SharedPreferences pref = await SharedPreferences.getInstance();
     setState(() {
-      userEmail = pref.getString('user_email') ?? 'No email';
+      userEmail = pref.getString('current_user') ?? 'No email';
     });
+  }
+
+  Future<void> logout() async {
+    SharedPreferences pref = await SharedPreferences.getInstance();
+
+    // Clear login flag and current user info
+    await pref.setBool('is_logged_in', false);
+    await pref.remove('current_user');
+
+    Get.snackbar('Success', 'Logged out successfully',
+        backgroundColor: Colors.green, colorText: Colors.white);
+
+    // Navigate back to login screen
+    Get.offAllNamed(AppRoutes.login);
   }
 
   @override
@@ -33,7 +47,7 @@ class _MyProfilePageState extends State<MyProfilePage> {
     return SafeArea(
       child: Scaffold(
         appBar: AppBar(
-          title: Text("My Profile"),
+          title: const Text("My Profile"),
           centerTitle: true,
           backgroundColor: AppColor.green,
           foregroundColor: AppColor.white,
@@ -41,33 +55,28 @@ class _MyProfilePageState extends State<MyProfilePage> {
         body: SizedBox(
           width: double.infinity,
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const SizedBox(height: 10),
-              // CircleAvatar(
-              //   radius: 50,
-              //   backgroundImage: NetworkImage(
-              //     "https://avatars.githubusercontent.com/u/69637820?v=4",
-              //   ),
-              // ),
+              const Icon(Icons.account_circle, size: 100, color: Colors.grey),
               const SizedBox(height: 10),
-              Text(userEmail, textAlign: TextAlign.center),
-              // Text("MD. Sajid Hossain", textAlign: TextAlign.center),
-              const SizedBox(height: 20),
+              Text(
+                userEmail,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
+              ),
+              const SizedBox(height: 30),
               ElevatedButton(
-                onPressed: () async {
-                  SharedPreferences pref = await SharedPreferences.getInstance();
-                  await pref.setBool('is_logged_in', false);
-
-                  Get.snackbar('Success', 'Logged out successfully',
-                      backgroundColor: Colors.green, colorText: Colors.white);
-
-                  Get.offAllNamed(AppRoutes.login);
-                },
+                onPressed: logout,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColor.greyBlue,
                   foregroundColor: AppColor.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
-                child: Text("Logout"),
+                child: const Text("Logout"),
               ),
             ],
           ),

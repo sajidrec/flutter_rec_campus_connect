@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,6 +21,74 @@ class _SignupPageState extends State<SignupPage> {
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _signUp() async {
+    String email = emailController.text.trim();
+    String password = passwordController.text.trim();
+
+    // Email validation
+    if (email.isEmpty) {
+      Get.snackbar('Error', 'Please enter email',
+          backgroundColor: Colors.red, colorText: Colors.white);
+      return;
+    }
+
+    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+    if (!emailRegex.hasMatch(email)) {
+      Get.snackbar('Error', 'Please enter a valid email',
+          backgroundColor: Colors.red, colorText: Colors.white);
+      return;
+    }
+
+    // Password validation
+    if (password.isEmpty) {
+      Get.snackbar('Error', 'Please enter password',
+          backgroundColor: Colors.red, colorText: Colors.white);
+      return;
+    }
+
+    if (password.length < 6) {
+      Get.snackbar('Error', 'Password must be at least 6 characters',
+          backgroundColor: Colors.red, colorText: Colors.white);
+      return;
+    }
+
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+
+    // Retrieve existing users (stored as JSON string list)
+    List<String> users = prefs.getStringList('users') ?? [];
+
+    // Convert JSON strings back to maps
+    List<Map<String, dynamic>> userList =
+    users.map((e) => jsonDecode(e) as Map<String, dynamic>).toList();
+
+    // Check if email already exists
+    bool emailExists = userList.any((user) => user['email'] == email);
+
+    if (emailExists) {
+      Get.snackbar('Error', 'This email is already registered. Please login.',
+          backgroundColor: Colors.red, colorText: Colors.white);
+      return;
+    }
+
+    // Save new user
+    Map<String, dynamic> newUser = {'email': email, 'password': password};
+    userList.add(newUser);
+
+    // Save updated user list
+    List<String> encodedUsers =
+    userList.map((user) => jsonEncode(user)).toList();
+    await prefs.setStringList('users', encodedUsers);
+
+    // Mark user as logged in
+    await prefs.setBool('is_logged_in', true);
+    await prefs.setString('current_user', email);
+
+    Get.snackbar('Success', 'Account created successfully',
+        backgroundColor: Colors.green, colorText: Colors.white);
+
+    Get.back();
   }
 
   @override
@@ -60,59 +129,12 @@ class _SignupPageState extends State<SignupPage> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () async {
-                    // Validate email
-                    if (emailController.text.trim().isEmpty) {
-                      Get.snackbar('Error', 'Please enter email',
-                          backgroundColor: Colors.red, colorText: Colors.white);
-                      return;
-                    }
-
-                    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-                    if (!emailRegex.hasMatch(emailController.text.trim())) {
-                      Get.snackbar('Error', 'Please enter a valid email',
-                          backgroundColor: Colors.red, colorText: Colors.white);
-                      return;
-                    }
-
-                    // Validate password
-                    if (passwordController.text.trim().isEmpty) {
-                      Get.snackbar('Error', 'Please enter password',
-                          backgroundColor: Colors.red, colorText: Colors.white);
-                      return;
-                    }
-
-                    if (passwordController.text.trim().length < 6) {
-                      Get.snackbar('Error', 'Password must be at least 6 characters',
-                          backgroundColor: Colors.red, colorText: Colors.white);
-                      return;
-                    }
-
-                    SharedPreferences pref = await SharedPreferences.getInstance();
-
-                    // Check if user already exists
-                    String? existingEmail = pref.getString('user_email');
-                    if (existingEmail != null) {
-                      Get.snackbar('Error', 'User already exists. Please login.',
-                          backgroundColor: Colors.red, colorText: Colors.white);
-                      return;
-                    }
-
-                    // Save user data
-                    await pref.setString('user_email', emailController.text.trim());
-                    await pref.setString('user_password', passwordController.text.trim());
-                    await pref.setBool('is_logged_in', true);
-
-                    Get.snackbar('Success', 'Account created successfully',
-                        backgroundColor: Colors.green, colorText: Colors.white);
-
-                    Get.back();
-                  },
+                  onPressed: _signUp,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColor.green,
                     foregroundColor: AppColor.white,
                   ),
-                  child: Text("Sign Up"),
+                  child: const Text("Sign Up"),
                 ),
               ),
             ],
